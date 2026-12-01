@@ -78,7 +78,9 @@ Source: https://opensource.org/licenses/MIT
 
 *final class* — `rafalmasiarek\HttpClient\Http\CachingHttpClient` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/CachingHttpClient.php#L18)
 
-Decorates an HttpClientInterface with a practical subset of RFC 9111: freshness via Cache-Control max-age/Expires, revalidation via ETag/Last-Modified once stale. Only GET/HEAD are cached. Out of scope: Vary support, stale-while-revalidate/stale-if-error, request collapsing. No usable freshness lifetime (no max-age, no Expires) means not cacheable — no guessed default TTL.
+Decorates an HttpClientInterface with a practical subset of RFC 9111: freshness via Cache-Control max-age/Expires, revalidation via ETag/Last-Modified once stale. Only GET/HEAD are cached.
+
+Out of scope: Vary support, stale-while-revalidate/stale-if-error, request collapsing. No usable freshness lifetime (no max-age, no Expires) means not cacheable — no guessed default TTL.
 
 implements [`HttpClientInterface`](#httpclientinterface)
 
@@ -218,7 +220,13 @@ private function cacheKey(string $method, string $url): string
 
 *final class* — `rafalmasiarek\HttpClient\Http\ChunkedFileDownloader` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/ChunkedFileDownloader.php#L32)
 
-Downloads a large file in range-requested chunks, retrying failed chunks individually instead of restarting the whole transfer, and resuming from an existing partial download when the destination already has one. Writes to a "{destination}.part" sidecar and only renames it onto the real destination once the transfer completes successfully — a reader can never observe a truncated file at the destination path. A resume is only trusted when a "{destination}.part.meta" sidecar recorded the source's ETag/Last-Modified from the response that started the partial file. Without it (missing, or an older download that predates this file), the partial is discarded and the download restarts from scratch — resuming an unvalidated partial risks silently splicing bytes from two different versions of the resource into one corrupt file. When a validated resume gets a 200 back instead of 206 (server ignored If-Range because the resource changed, or doesn't support Range at all), the partial and its metadata are discarded and the download restarts once, from that response. Falls back to a single, unranged request when the server ignores the Range header on a fresh (offset 0) download — a server that can't resume mid-download can't be resumed at all.
+Downloads a large file in range-requested chunks, retrying failed chunks individually instead of restarting the whole transfer, and resuming from an existing partial download when the destination already has one.
+
+Writes to a "{destination}.part" sidecar and only renames it onto the real destination once the transfer completes successfully — a reader can never observe a truncated file at the destination path.
+
+A resume is only trusted when a "{destination}.part.meta" sidecar recorded the source's ETag/Last-Modified from the response that started the partial file. Without it (missing, or an older download that predates this file), the partial is discarded and the download restarts from scratch — resuming an unvalidated partial risks silently splicing bytes from two different versions of the resource into one corrupt file. When a validated resume gets a 200 back instead of 206 (server ignored If-Range because the resource changed, or doesn't support Range at all), the partial and its metadata are discarded and the download restarts once, from that response.
+
+Falls back to a single, unranged request when the server ignores the Range header on a fresh (offset 0) download — a server that can't resume mid-download can't be resumed at all.
 
 **Depends on:** [`HttpClientInterface`](#httpclientinterface)
 
@@ -397,7 +405,11 @@ Persists the ETag/Last-Modified from a chunk response as the resume validator, p
 
 *final class* — `rafalmasiarek\HttpClient\Http\CurlHttpClient` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/CurlHttpClient.php#L27)
 
-curl-based HttpClientInterface implementation. Resolves hostnames via an injected DnsResolverInterface and pins the result with CURLOPT_RESOLVE instead of curl's own DNS. A failed resolve falls back to curl's own resolution, except under 'block_private_network' (see buildHandle()), where an unconfirmed target is treated as unsafe. request() returns a lazy CurlResponse (see HttpResponseInterface). Every response from one client instance shares one curl_multi handle, created lazily; CurlResponse drives it on first access. Redirects are followed by CurlResponse itself, one hop at a time, so credential headers get stripped and the private-network check re-run on every hop, not just the first.
+curl-based HttpClientInterface implementation. Resolves hostnames via an injected DnsResolverInterface and pins the result with CURLOPT_RESOLVE instead of curl's own DNS. A failed resolve falls back to curl's own resolution, except under 'block_private_network' (see buildHandle()), where an unconfirmed target is treated as unsafe.
+
+request() returns a lazy CurlResponse (see HttpResponseInterface). Every response from one client instance shares one curl_multi handle, created lazily; CurlResponse drives it on first access.
+
+Redirects are followed by CurlResponse itself, one hop at a time, so credential headers get stripped and the private-network check re-run on every hop, not just the first.
 
 implements [`HttpClientInterface`](#httpclientinterface)
 
@@ -601,7 +613,9 @@ private function multi(): \CurlMultiHandle
 private function resolveBody(array $options): array
 ```
 
-Resolves the request body and any headers implied by it (e.g. Content-Type for JSON). A 'body' array without any \CURLFile/\CURLStringFile value is form-urlencoded. One containing such a value is passed to curl as-is, which then sends it as multipart/form-data with its own boundary and Content-Type — no header is added here in that case, since ours would conflict with curl's boundary.
+Resolves the request body and any headers implied by it (e.g. Content-Type for JSON).
+
+A 'body' array without any \CURLFile/\CURLStringFile value is form-urlencoded. One containing such a value is passed to curl as-is, which then sends it as multipart/form-data with its own boundary and Content-Type — no header is added here in that case, since ours would conflict with curl's boundary.
 
 | Param | Type | Description |
 |---|---|---|
@@ -750,7 +764,9 @@ public function isCrossOrigin(string $urlA, string $urlB): bool
 private function applyTlsOptions(\CurlHandle $ch, array $options): void
 ```
 
-Applies client-certificate (mTLS) options, when provided. Supported $options keys: local_cert (client cert path), local_pk (private key path, when separate from the cert), passphrase (private key passphrase), cafile (custom CA bundle path).
+Applies client-certificate (mTLS) options, when provided.
+
+Supported $options keys: local_cert (client cert path), local_pk (private key path, when separate from the cert), passphrase (private key passphrase), cafile (custom CA bundle path).
 
 | Param | Type | Description |
 |---|---|---|
@@ -1217,7 +1233,9 @@ private function maybeFollowRedirect(): bool
 
 *final class* — `rafalmasiarek\HttpClient\Http\DefaultRetryStrategy` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/DefaultRetryStrategy.php#L17)
 
-Retries transport-level failures and a conservative set of transient HTTP statuses, only for methods considered safe to replay automatically. Never retries a non-idempotent method (POST, PATCH, ...) — a caller that knows its request body is safe to resend should retry it explicitly rather than rely on this default.
+Retries transport-level failures and a conservative set of transient HTTP statuses, only for methods considered safe to replay automatically.
+
+Never retries a non-idempotent method (POST, PATCH, ...) — a caller that knows its request body is safe to resend should retry it explicitly rather than rely on this default.
 
 implements [`RetryStrategyInterface`](#retrystrategyinterface)
 
@@ -1640,7 +1658,11 @@ Minimal HTTP client contract, option shape inspired by Symfony HttpClient / Guzz
 public function request(string $method, string $url, array $options): HttpResponseInterface
 ```
 
-Performs an HTTP request. Supported $options keys: - headers     (array<string,string|list<string>>) : request headers; an array value sends the same header name multiple times - query       (array<string,mixed>) : appended to the URL as a query string - body        (string|array<string,mixed>) : request body. A string is sent as-is. An array is sent application/x-www-form-urlencoded, unless it contains a \CURLFile/\CURLStringFile value, in which case it's sent multipart/form-data (curl sets its own boundary + Content-Type). - json        (mixed)               : JSON-encoded request body; sets Content-Type: application/json (ignored if 'body' is also set) - timeout     (float)               : total request timeout in seconds - auth_basic  (string|array{0:string,1:string}) : HTTP Basic Auth, as "user:pass" or [user, pass] - verify_peer (bool)                : verify the server's TLS certificate (default: true) - follow_redirects (bool)           : follow HTTP redirects (default: true). Set false to inspect a redirect response itself (status + Location header) instead of the final destination. Implementations that follow redirects themselves (rather than delegating to the underlying transport) must strip Authorization/Cookie/ Proxy-Authorization headers and auth_basic when a redirect hop crosses origins (scheme, host, or port differs). - block_private_network (bool)      : refuse to connect when the target host resolves to a private or reserved-range address (default: false), re-checked on every redirect hop. Intended for requests to externally-supplied URLs (e.g. a user-submitted link a background job fetches) as an SSRF guard — leave unset for requests to hardcoded, trusted endpoints. - local_cert  (string)               : client certificate path, for mTLS - local_pk    (string)               : client private key path, when separate from local_cert - passphrase  (string)               : client private key passphrase - cafile      (string)               : custom CA bundle path - max_connect_duration (float)       : limits only the connect phase (DNS+TCP+TLS), in seconds, separately from 'timeout' which bounds the whole request. Not every implementation supports this distinction. - on_progress (callable(int $dlNow, int $dlSize, array $info): void) : called periodically as the transfer progresses (at least once per second while data is flowing; $dlSize is -1 when unknown). A thrown exception aborts the transfer and is reported via HttpResponseInterface::getError(). Not every implementation calls this. Returns a lazy response: no network I/O has necessarily happened yet when this method returns. The first call to any accessor on the returned object (getStatusCode(), getHeaders(), getContent(), ...) drives the request to completion. Calling request() several times before reading any of the responses lets an implementation that shares a single underlying transport (e.g. one curl_multi handle) run them concurrently; reading a response immediately makes that one call behave synchronously.
+Performs an HTTP request.
+
+Supported $options keys: - headers     (array<string,string|list<string>>) : request headers; an array value sends the same header name multiple times - query       (array<string,mixed>) : appended to the URL as a query string - body        (string|array<string,mixed>) : request body. A string is sent as-is. An array is sent application/x-www-form-urlencoded, unless it contains a \CURLFile/\CURLStringFile value, in which case it's sent multipart/form-data (curl sets its own boundary + Content-Type). - json        (mixed)               : JSON-encoded request body; sets Content-Type: application/json (ignored if 'body' is also set) - timeout     (float)               : total request timeout in seconds - auth_basic  (string|array{0:string,1:string}) : HTTP Basic Auth, as "user:pass" or [user, pass] - verify_peer (bool)                : verify the server's TLS certificate (default: true) - follow_redirects (bool)           : follow HTTP redirects (default: true). Set false to inspect a redirect response itself (status + Location header) instead of the final destination. Implementations that follow redirects themselves (rather than delegating to the underlying transport) must strip Authorization/Cookie/ Proxy-Authorization headers and auth_basic when a redirect hop crosses origins (scheme, host, or port differs). - block_private_network (bool)      : refuse to connect when the target host resolves to a private or reserved-range address (default: false), re-checked on every redirect hop. Intended for requests to externally-supplied URLs (e.g. a user-submitted link a background job fetches) as an SSRF guard — leave unset for requests to hardcoded, trusted endpoints. - local_cert  (string)               : client certificate path, for mTLS - local_pk    (string)               : client private key path, when separate from local_cert - passphrase  (string)               : client private key passphrase - cafile      (string)               : custom CA bundle path - max_connect_duration (float)       : limits only the connect phase (DNS+TCP+TLS), in seconds, separately from 'timeout' which bounds the whole request. Not every implementation supports this distinction. - on_progress (callable(int $dlNow, int $dlSize, array $info): void) : called periodically as the transfer progresses (at least once per second while data is flowing; $dlSize is -1 when unknown). A thrown exception aborts the transfer and is reported via HttpResponseInterface::getError(). Not every implementation calls this.
+
+Returns a lazy response: no network I/O has necessarily happened yet when this method returns. The first call to any accessor on the returned object (getStatusCode(), getHeaders(), getContent(), ...) drives the request to completion. Calling request() several times before reading any of the responses lets an implementation that shares a single underlying transport (e.g. one curl_multi handle) run them concurrently; reading a response immediately makes that one call behave synchronously.
 
 | Param | Type | Description |
 |---|---|---|
@@ -1656,7 +1678,11 @@ Performs an HTTP request. Supported $options keys: - headers     (array<string,s
 
 *final readonly class* — `rafalmasiarek\HttpClient\Http\HttpResponse` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/HttpResponse.php#L19)
 
-Eager (already-resolved) HttpResponseInterface implementation. Useful for constructing a synthetic response (CachingHttpClient serving a cached entry, a test double, ...) where there's no real lazy transfer to drive — every accessor just returns the value given at construction time. CurlHttpClient does not return this class for a real network request; it returns CurlResponse, which is genuinely lazy. See HttpResponseInterface.
+Eager (already-resolved) HttpResponseInterface implementation.
+
+Useful for constructing a synthetic response (CachingHttpClient serving a cached entry, a test double, ...) where there's no real lazy transfer to drive — every accessor just returns the value given at construction time.
+
+CurlHttpClient does not return this class for a real network request; it returns CurlResponse, which is genuinely lazy. See HttpResponseInterface.
 
 implements [`HttpResponseInterface`](#httpresponseinterface)
 
@@ -1878,7 +1904,9 @@ public function cancel(): void
 
 *interface* — `rafalmasiarek\HttpClient\Http\HttpResponseInterface` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/HttpResponseInterface.php#L17)
 
-Lazy HTTP response. request() returns one immediately; the first accessor call below drives the transfer to completion. Firing several request() calls before reading any response runs them concurrently. No header-only wait, no chunked streaming — one accessor call resolves everything. Transport failures are reported via getError(), not exceptions.
+Lazy HTTP response. request() returns one immediately; the first accessor call below drives the transfer to completion. Firing several request() calls before reading any response runs them concurrently.
+
+No header-only wait, no chunked streaming — one accessor call resolves everything. Transport failures are reported via getError(), not exceptions.
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -2149,7 +2177,9 @@ public function toArray(): array
 
 *final class* — `rafalmasiarek\HttpClient\Http\RetryHttpClient` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/RetryHttpClient.php#L20)
 
-Decorates an HttpClientInterface with retry-on-transient-failure behavior, so individual callers don't each reimplement their own retry loop. Delegates the actual retry/idempotency policy to a RetryStrategyInterface — this class only owns the attempt loop, the sleep between attempts, which base URI (if more than one was given) each attempt uses, and (when a logger is given) reporting each retry.
+Decorates an HttpClientInterface with retry-on-transient-failure behavior, so individual callers don't each reimplement their own retry loop.
+
+Delegates the actual retry/idempotency policy to a RetryStrategyInterface — this class only owns the attempt loop, the sleep between attempts, which base URI (if more than one was given) each attempt uses, and (when a logger is given) reporting each retry.
 
 implements [`HttpClientInterface`](#httpclientinterface)
 
@@ -2346,7 +2376,9 @@ public function getArrayData(): mixed
 
 *final class* — `rafalmasiarek\HttpClient\Http\ThrottlingHttpClient` · [source](https://github.com/rafalmasiarek/php-http-client/blob/main/src/Http/ThrottlingHttpClient.php#L16)
 
-Decorates an HttpClientInterface with a token-bucket rate limit. In-process only — bounds one PHP process's rate, not a ceiling shared across workers/servers. request() blocks until a token is free; no "429, try later" path, since this is for self-imposed outbound pacing.
+Decorates an HttpClientInterface with a token-bucket rate limit.
+
+In-process only — bounds one PHP process's rate, not a ceiling shared across workers/servers. request() blocks until a token is free; no "429, try later" path, since this is for self-imposed outbound pacing.
 
 implements [`HttpClientInterface`](#httpclientinterface)
 
